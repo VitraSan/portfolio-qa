@@ -1,6 +1,7 @@
-node_modules/
-reports/
-coverage/
-test-results/
-playwright-report/
+target/
+.idea/
+.vscode/
+*.iml
+*.log
 .env
+reports/

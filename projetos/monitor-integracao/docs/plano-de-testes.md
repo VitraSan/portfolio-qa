@@ -24,14 +24,14 @@ Garantir que os apontamentos de produção enviados pelo MES cheguem ao ERP de f
 
 | Camada | Ferramenta | Objetivo |
 |---|---|---|
-| Unitário | Jest | Regras puras: VIN, datas, hora, validações, processamento |
-| API | Jest + Supertest | Fluxos HTTP completos com relógio e chave controlados |
-| Contrato | Ajv + `openapi.yaml` | Toda resposta testada precisa estar documentada e bater com o schema, sem campos extras |
+| Unitário | JUnit + AssertJ | Regras puras: VIN, datas, hora, validações, processamento |
+| API | Spring Boot Test + REST Assured | Fluxos HTTP completos com relógio e chave controlados |
+| Contrato | JSON Schema Validator + `openapi.yaml` | Toda resposta testada precisa estar documentada e bater com o schema, sem campos extras |
 | Caixa-preta | Postman + Newman | Mesma API, vista de fora, com a coleção que o time usaria no dia a dia |
 
 **Por que duas suítes de API?**
 
-- **Jest** roda isolado, sem servidor, e controla o relógio. É a rede de segurança do desenvolvedor.
+- **REST Assured** roda dentro do `mvn test`, com porta aleatória, e controla o relógio e a chave. É a rede de segurança do desenvolvedor.
 - **Postman/Newman** testa a aplicação rodando de verdade, como o consumidor da API veria. A coleção também serve de documentação executável.
 
 ## 4. Técnicas
@@ -46,13 +46,13 @@ Garantir que os apontamentos de produção enviados pelo MES cheguem ao ERP de f
   ```
 
   As transições proibidas também são testadas: corrigir ou reprocessar um registro INTEGRADO.
-- **Teste de contrato:** o helper `toSatisfyContract` valida status e corpo contra o `openapi.yaml`.
+- **Teste de contrato:** o verificador `Contrato` valida status e corpo contra o `openapi.yaml`.
 - **Regressão rastreável:** os testes do BUG-001 são marcados com o ID em todas as camadas.
-- **Mutação manual:** alterei um tipo na resposta e reintroduzi o bug antigo para confirmar que os testes falham.
+- **Mutação manual:** alterei um tipo na resposta e desfiz a correção do BUG-001 para confirmar que os testes falham.
 
 ## 5. Critérios de saída
 
-- 100% das suítes passando no CI (Jest e Newman).
+- 100% das suítes passando no CI (JUnit e Newman).
 - Toda rota e todo status testado documentados no `openapi.yaml`.
 - Nenhum defeito de severidade alta em aberto.
 

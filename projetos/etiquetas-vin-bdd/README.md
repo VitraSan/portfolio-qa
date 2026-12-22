@@ -2,18 +2,18 @@
 
 [![CI](https://github.com/VitraSan/portfolio-qa/actions/workflows/ci.yml/badge.svg)](https://github.com/VitraSan/portfolio-qa/actions/workflows/ci.yml)
 
-Sistema de impressão de etiquetas veiculares por VIN especificado com **BDD**: as regras de negócio estão escritas em **Gherkin em português** e são executadas com **Cucumber**.
+Sistema de impressão de etiquetas veiculares por VIN especificado com **BDD**: as regras de negócio estão escritas em **Gherkin em português** e são executadas com **Cucumber-JVM**.
 
 O diferencial é que **os mesmos 55 cenários rodam em duas camadas**:
 
 | Camada | O que os passos fazem | Comando |
 |---|---|---|
-| `dominio` | chamam as regras de negócio direto, em memória | `npm run bdd` |
-| `api` | fazem requisições HTTP reais na API Express | `npm run bdd:api` |
+| `dominio` | chamam as regras de negócio direto, em memória | `mvn test -Dtest=DominioTest` |
+| `api` | fazem requisições HTTP reais na API | `mvn test -Dtest=ApiTest` |
 
-Os cenários não sabem qual camada estão testando: os passos falam com um *driver* (`features/support/drivers.js`) e cada driver devolve `{ status, body }` no mesmo formato. Se a regra estiver certa no domínio e a API devolver o status errado ou esquecer um campo, só o modo `api` quebra.
+Os cenários não sabem qual camada estão testando: os passos falam com um *driver* (interface [`Driver`](src/test/java/io/github/vitrasan/etiquetas/passos/Driver.java)) e cada driver devolve a resposta no mesmo formato JSON. Se a regra estiver certa no domínio e a API devolver o status errado ou esquecer um campo, só o modo `api` quebra.
 
-> **Origem:** inspirado em um sistema real de etiquetas autodestrutivas que mantenho no trabalho, originalmente em ColdFusion com Oracle. Aqui ele foi reescrito do zero em Node.js, com fabricantes, impressoras e dados fictícios, sem nenhum código ou informação da empresa.
+> **Origem:** inspirado em um sistema real de etiquetas autodestrutivas que mantenho no trabalho, originalmente em ColdFusion com Oracle. Aqui ele foi reescrito do zero em Java, com fabricantes, impressoras e dados fictícios, sem nenhum código ou informação da empresa.
 
 ## Exemplo de cenário
 
@@ -34,11 +34,11 @@ Funcionalidade: Impressão de etiquetas por VIN
 
 | Funcionalidade | Regras | Cenários |
 |---|---|---|
-| [Recebimento do MES](features/01_recebimento_mes.feature) | fabricante pelo 4º caractere do VIN, VIN único, ano modelo válido | 6 |
-| [Impressão](features/02_impressao.feature) | 4 etiquetas por VIN, impressão única, impressora e margem por fabricante, validação do VIN | 16 |
-| [Reimpressão](features/03_reimpressao.feature) | só ADMIN, motivo com 10+ caracteres, reimpressão parcial, limite de 3 por VIN | 14 |
-| [Liberação](features/04_liberacao.feature) | só ESTOQUE, libera VIN impresso para nova impressão, não consome etiqueta | 7 |
-| [Estoque](features/05_estoque.feature) | saldo desde a última contagem, consumo por fabricante, alerta abaixo de 40 | 12 |
+| [Recebimento do MES](src/test/resources/features/01_recebimento_mes.feature) | fabricante pelo 4º caractere do VIN, VIN único, ano modelo válido | 6 |
+| [Impressão](src/test/resources/features/02_impressao.feature) | 4 etiquetas por VIN, impressão única, impressora e margem por fabricante, validação do VIN | 16 |
+| [Reimpressão](src/test/resources/features/03_reimpressao.feature) | só ADMIN, motivo com 10+ caracteres, reimpressão parcial, limite de 3 por VIN | 14 |
+| [Liberação](src/test/resources/features/04_liberacao.feature) | só ESTOQUE, libera VIN impresso para nova impressão, não consome etiqueta | 7 |
+| [Estoque](src/test/resources/features/05_estoque.feature) | saldo desde a última contagem, consumo por fabricante, alerta abaixo de 40 | 12 |
 
 ## Recursos de Gherkin usados
 
@@ -53,24 +53,21 @@ Funcionalidade: Impressão de etiquetas por VIN
 
 - [Plano de testes](docs/plano-de-testes.md)
 - [Matriz de rastreabilidade](docs/matriz-rastreabilidade.md): cada regra ligada aos cenários que a cobrem
-- [BUG-001](features/02_impressao.feature): VIN com espaços ou minúsculas burlando o bloqueio de impressão dupla, coberto pelo cenário `@BUG-001`
+- [BUG-001](src/test/resources/features/02_impressao.feature): VIN com espaços ou minúsculas burlando o bloqueio de impressão dupla, coberto pelo cenário `@BUG-001`
 
 ## Como rodar
 
-Requer Node.js 22+.
+Requer Java 21 e Maven 3.9. Nesta pasta:
 
 ```bash
-npm install
-npm test                 # os 55 cenários nas duas camadas
-npm run bdd              # só domínio
-npm run bdd:api          # só API
-npm run bdd:smoke        # só @smoke
-npm run bdd:regressao    # só @regressao
-npm run test:coverage    # com cobertura (c8)
-npm start                # API em http://localhost:3000 com dados de exemplo
+mvn test                                    # os 55 cenários nas duas camadas
+mvn test -Dtest=DominioTest                 # só domínio
+mvn test -Dtest=ApiTest                     # só API
+mvn test -Dcucumber.filter.tags=@smoke      # só uma tag
+mvn spring-boot:run                         # API em http://localhost:3000 com dados de exemplo
 ```
 
-Relatórios HTML e JUnit ficam em `reports/`. No CI, eles são publicados como artefato de cada execução.
+Os relatórios HTML ficam em `target/cucumber`, os JUnit em `target/surefire-reports` e a cobertura em `target/site/jacoco`. No CI, eles são publicados como artefato de cada execução.
 
 ## API
 
@@ -95,21 +92,20 @@ curl -X POST http://localhost:3000/api/impressoes \
 ## Estrutura
 
 ```
-features/
-  *.feature               cenários em Gherkin (português)
-  step_definitions/       passos
-  support/world.js        estado de cada cenário e relógio falso
-  support/drivers.js      driver de domínio e driver HTTP
-src/
-  vin.js                  validação e normalização do VIN
-  sistema.js              regras de negócio
-  app.js                  API Express
-docs/                     plano de testes, rastreabilidade e bug
+src/test/resources/features/   cenários em Gherkin (português)
+src/test/java/.../etiquetas/
+  DominioTest, ApiTest         uma suíte por camada
+  passos/                      passos, estado de cada cenário e relógio falso
+  camada/                      driver de domínio e driver HTTP
+src/main/java/.../etiquetas/
+  dominio/                     VIN, etiquetas, estoque e as regras (SistemaEtiquetas)
+  web/                         API
+docs/                          plano de testes e rastreabilidade
 ```
 
 ## Stack
 
-Node.js 22 · Express 5 · Cucumber.js · Gherkin (pt) · Supertest · c8 · GitHub Actions
+Java 21 · Spring Boot 4 · Cucumber-JVM · Gherkin (pt) · JUnit Platform · REST Assured · JaCoCo · GitHub Actions
 
 ---
 

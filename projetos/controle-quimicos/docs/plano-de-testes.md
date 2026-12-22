@@ -23,9 +23,9 @@ Garantir que o fluxo de requisição de produtos químicos funcione de ponta a p
 
 | Nível | Ferramenta | O que cobre | Onde |
 |---|---|---|---|
-| Unitário | Jest | Regras de negócio puras: FEFO, validade, fechamento automático e validações | `tests/unit` |
-| API / integração | Jest + Supertest | Contratos HTTP, códigos de status, persistência no SQLite e fluxo com o ERP simulado | `tests/api` |
-| E2E | Playwright | Jornadas do usuário na interface | `tests/e2e` |
+| Unitário | JUnit + AssertJ | Regras de negócio puras: FEFO, validade, fechamento automático e validações | `dominio/*Test` |
+| API / integração | Spring Boot Test + REST Assured | Contratos HTTP, códigos de status, persistência no banco e fluxo com o ERP simulado | `web/RequisicoesApiTest` |
+| E2E | Playwright | Jornadas do usuário na interface | `web/TelaIT` |
 
 A maior parte da cobertura fica nos níveis unitário e de API, que são rápidos e estáveis. O E2E cobre só as jornadas críticas.
 
@@ -33,16 +33,17 @@ A maior parte da cobertura fica nos níveis unitário e de API, que são rápido
 
 - **Análise de valor limite:** validade em D-1, D0, D+30 e D+31; quantidade 0, negativa e não numérica.
 - **Partição de equivalência:** lotes elegíveis × vencidos × sem saldo × fora do almoxarifado.
-- **Testes de regressão:** todo defeito corrigido ganha um teste marcado com o ID do bug (`[BUG-001]`, `[BUG-002]`).
+- **Testes de regressão:** todo defeito corrigido ganha um teste marcado com o ID do bug (`[BUG-001]`, `[BUG-002]`, `[BUG-003]`).
+- **Repetição da operação:** o fechamento roda a cada consulta, então os testes o executam mais de uma vez sobre o mesmo estado (lição do BUG-003).
 - **Relógio controlado:** a aplicação recebe a data atual por injeção, então os testes de validade e de fechamento são determinísticos.
 - **Entradas maliciosas:** texto com SQL e HTML no campo solicitante, para validar consultas parametrizadas e escape na tela.
-- **Teste de mutação manual:** os filtros corrigidos nos bugs foram removidos de propósito, e os testes de regressão falharam como esperado.
+- **Teste de mutação manual:** a correção de cada bug foi desfeita de propósito, e os testes de regressão falharam como esperado.
 
 ## 5. Ambiente
 
-- Node.js 22 e banco SQLite em memória (cada suíte de API começa com uma base limpa).
-- Massa de dados fictícia em `src/db.js`, com validades relativas à data atual.
-- CI no GitHub Actions: unitários e API primeiro; o E2E roda só se eles passarem. O relatório do Playwright fica salvo como artefato.
+- Java 21 e banco H2 em memória (cada teste de API e E2E começa com a massa de dados recarregada).
+- Massa de dados fictícia em `MassaDeDados`, com validades relativas à data atual.
+- CI no GitHub Actions: unitários e API primeiro; o E2E roda só se eles passarem. Os relatórios e os traces do Playwright ficam salvos como artefato.
 
 ## 6. Critérios
 
@@ -59,5 +60,5 @@ A maior parte da cobertura fica nos níveis unitário e de API, que são rápido
 | Risco | Mitigação |
 |---|---|
 | Datas fazendo os testes falharem com o passar do tempo | Relógio injetável e massa de dados relativa a "hoje" |
-| Testes E2E dependentes entre si | Dados únicos por teste e execução em série |
-| Diferença entre o ERP simulado e o real | Regras de integração isoladas em `calcularAutoFechamento` e cobertas por testes unitários |
+| Testes E2E dependentes entre si | Massa recarregada antes de cada teste e execução em série |
+| Diferença entre o ERP simulado e o real | Regras de integração isoladas em `FechamentoAutomatico` e cobertas por testes unitários |

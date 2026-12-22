@@ -28,9 +28,9 @@ A rotina somava **todas** as movimentações do produto para a produção, sem o
 ## Correção
 
 1. Só contam movimentações com data igual ou posterior à abertura da requisição.
-2. Cada movimentação é consumida uma única vez, na ordem de abertura das requisições. Assim, uma mesma entrega não fecha duas requisições (caso CT-34).
+2. Cada movimentação é consumida uma única vez, na ordem de abertura das requisições. Assim, uma mesma entrega não fecha duas requisições (caso CT-34). Este item valia só dentro de uma rodada e foi completado no [BUG-003](BUG-003-entrega-usada-duas-vezes.md).
 
 ## Testes de regressão
 
-- `tests/unit/regras.test.js`: `[BUG-002] ignora entregas anteriores à abertura da requisição` e `uma mesma entrega não fecha duas requisições`
-- `tests/api/requisicoes.test.js`: `[BUG-002] entrega feita antes da abertura não fecha requisição nova`
+- `FechamentoAutomaticoTest`: `[BUG-002] ignora entregas anteriores à abertura da requisição` e `uma mesma entrega não fecha duas requisições`
+- `RequisicoesApiTest`: `[BUG-002] entrega feita antes da abertura não fecha requisição nova`

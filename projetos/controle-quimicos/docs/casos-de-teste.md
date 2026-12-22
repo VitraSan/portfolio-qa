@@ -48,6 +48,7 @@ A coluna **Automação** aponta o arquivo onde o caso está implementado.
 | CT-36 | Transferência com destino diferente de PRD (regressão do BUG-001) | Continua PENDENTE | A | Unit, API |
 | CT-37 | Entrega anterior à abertura (regressão do BUG-002) | Continua PENDENTE | A | Unit, API |
 | CT-38 | Entrega maior que o saldo do lote | HTTP 422 e saldo inalterado | M | API |
+| CT-39 | Consultar a lista depois que uma entrega já fechou uma requisição igual (regressão do BUG-003) | A segunda continua PENDENTE até haver nova entrega | A | Unit, API |
 
 ## Consulta
 

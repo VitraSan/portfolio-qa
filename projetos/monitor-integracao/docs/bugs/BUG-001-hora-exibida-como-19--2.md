@@ -35,7 +35,7 @@ O problema real era a **falta de um formato único**: cada origem gravava a hora
 
 ## Correção
 
-- A hora é **normalizada na entrada** pela função `formatarHora` (`src/regras.js`), que aceita `HHMM` e `HH:MM` e sempre grava `HH:MM`.
+- A hora é **normalizada na entrada** pelo método `Campos.hora`, que aceita `HHMM` e `HH:MM` e sempre grava `HH:MM`.
 - Horas inválidas (`24:00`, `23:60`, `7:05`, `19::25`) são rejeitadas com HTTP 400.
 - O contrato (`openapi.yaml`) passou a exigir o padrão `HH:MM` na resposta, então qualquer formato diferente quebra o teste de contrato.
 
@@ -43,8 +43,8 @@ O problema real era a **falta de um formato único**: cada origem gravava a hora
 
 | Onde | Teste |
 |---|---|
-| `tests/unit/regras.test.js` | `[BUG-001] mantém a hora que já chega como HH:MM` e `[BUG-001] insere os dois-pontos quando chega como HHMM` |
-| `tests/api/integracoes.test.js` | `[BUG-001] hora enviada como HHMM é normalizada` e `[BUG-001] última integração exibe a hora correta` |
+| `CamposTest` | `[BUG-001] mantém a hora que já chega como HH:MM` e `[BUG-001] insere os dois-pontos quando chega como HHMM` |
+| `IntegracoesApiTest` | `[BUG-001] hora enviada como HHMM é normalizada` e `[BUG-001] última integração exibe a hora correta` |
 | Coleção Postman | `[BUG-001] Hora no formato HHMM é normalizada` e `última integração com hora HH:MM (BUG-001)` |
 
-Reintroduzindo de propósito a lógica antiga de recorte, 11 testes falham.
+Fazendo a leitura aceitar de propósito só `HHMM`, 39 dos 101 testes falham.

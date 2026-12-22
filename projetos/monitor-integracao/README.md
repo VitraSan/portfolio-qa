@@ -8,7 +8,7 @@ API REST que recebe os apontamentos de produção enviados pelo MES (sistema de 
 - **testes de contrato** que falham se a resposta sair do documentado
 - coleção **Postman** executada no CI com **Newman**
 
-> **Origem:** projeto inspirado em um painel real de monitoramento de integração que mantenho no trabalho, originalmente em ColdFusion com Oracle e SQL Server. Aqui ele foi reescrito do zero em Node.js, com dados fictícios e sem nenhum código ou informação da empresa. O defeito documentado em `docs/bugs` foi encontrado no sistema original.
+> **Origem:** projeto inspirado em um painel real de monitoramento de integração que mantenho no trabalho, originalmente em ColdFusion com Oracle e SQL Server. Aqui ele foi reescrito do zero em Java, com dados fictícios e sem nenhum código ou informação da empresa. O defeito documentado em `docs/bugs` foi encontrado no sistema original.
 
 ![Swagger UI](docs/swagger.png)
 
@@ -33,21 +33,22 @@ MES ──POST /api/integracoes──▶ fila (PENDENTE) ──POST /processar�
 
 | Camada | Ferramenta | Qtd. | O que cobre |
 |---|---|---|---|
-| Unitário | Jest | 57 | VIN, datas, hora, validações e regras de processamento |
-| API + contrato | Jest + Supertest + Ajv | 31 | Fluxos HTTP; cada resposta é validada contra o `openapi.yaml` |
+| Unitário | JUnit + AssertJ | 64 | VIN, datas, hora, validações, regras de processamento e o próprio verificador de contrato |
+| API + contrato | Spring Boot Test + REST Assured | 37 | Fluxos HTTP; as respostas são validadas contra o `openapi.yaml` |
 | Caixa-preta | Postman + Newman | 23 requisições / 88 asserções | A API rodando de verdade, em 5 pastas encadeadas |
 
-Cobertura de código (Jest): **~97% das linhas**.
+Cobertura de código: **~98% das linhas** (JaCoCo).
 
 **Destaques:**
 
-- **Teste de contrato próprio:** o matcher `expect(res).toSatisfyContract('post', '/api/integracoes')` (em `tests/helpers/contrato.js`) falha quando:
+- **Teste de contrato próprio:** `Contrato.conferir(resposta, "post", "/api/integracoes")` (em [`Contrato.java`](src/test/java/io/github/vitrasan/integracao/web/Contrato.java)) falha quando:
   - o status retornado não está documentado
   - falta um campo, o tipo está errado ou aparece um campo extra
+- **Idempotência sob concorrência:** oito envios iguais ao mesmo tempo gravam um registro só.
 - **Transições de estado:** os caminhos permitidos e os proibidos são testados (ex.: corrigir registro já integrado → 409).
 - **Coleção independente de dados:** ordem e VIN únicos gerados em pré-request, ids encadeados por variáveis. Pode rodar várias vezes seguidas.
 - **Validações globais na coleção:** toda requisição verifica tempo de resposta e `Content-Type`.
-- **Mutação manual:** mudei um tipo na resposta e reintroduzi o bug antigo para confirmar que os testes pegam os dois.
+- **Mutação manual:** mudei um tipo na resposta e desfiz a correção do BUG-001 para confirmar que os testes pegam os dois.
 
 ## Documentação de QA
 
@@ -57,18 +58,20 @@ Cobertura de código (Jest): **~97% das linhas**.
 
 ## Como rodar
 
-Requer **Node.js 22.13+** (usa o SQLite nativo do Node).
+Requer **Java 21** e **Maven 3.9**. O banco é um H2 em memória. Na raiz do repositório:
 
 ```bash
-npm install
-npm start                  # API em http://localhost:3000 e Swagger em /docs
-
-npm test                   # unitários + API + contrato
-npm run test:coverage      # com cobertura
-
-# com a API rodando, em outro terminal:
-npm run test:postman       # coleção Postman via Newman (gera reports/newman.xml)
+mvn -pl projetos/monitor-integracao spring-boot:run   # API em http://localhost:3000 e Swagger em /docs
+mvn -pl projetos/monitor-integracao test              # unitários + API + contrato; cobertura em target/site/jacoco
 ```
+
+Com a API rodando, a coleção Postman roda pelo Newman (requer Node.js), nesta pasta:
+
+```bash
+npx newman@6.2.1 run postman/monitor-integracao.postman_collection.json -e postman/local.postman_environment.json
+```
+
+A chave e a porta mudam pelas variáveis de ambiente `API_KEY` e `PORT`.
 
 Para usar no Postman: importe `postman/monitor-integracao.postman_collection.json` e o ambiente `postman/local.postman_environment.json`.
 
@@ -84,15 +87,17 @@ curl -X POST http://localhost:3000/api/integracoes \
 ## Estrutura
 
 ```
-src/
-  regras.js       regras de negócio puras
-  app.js          rotas da API (Express) e Swagger UI
-  db.js           schema SQLite
-openapi.yaml      contrato da API (fonte da verdade da documentação e dos testes de contrato)
-tests/
-  unit/           Jest
-  api/            Jest + Supertest + validação de contrato
-  helpers/        matcher toSatisfyContract
+src/main/java/.../integracao/
+  dominio/        regras de negócio puras
+  Integracoes     casos de uso, com transação
+  Fila            todo o SQL (JdbcClient)
+  web/            rotas, chave de API e tratamento de erros
+src/main/resources/
+  static/openapi.yaml   contrato da API (fonte da verdade da documentação e dos testes de contrato)
+  static/docs/          Swagger UI
+src/test/java/.../integracao/
+  dominio/        unitários
+  web/            API, com o verificador Contrato
 postman/          coleção e ambiente
 scripts/          gerador da coleção Postman
 docs/             plano de testes, casos de teste e relatório de bug
@@ -100,7 +105,7 @@ docs/             plano de testes, casos de teste e relatório de bug
 
 ## Stack
 
-Node.js 22 · Express 5 · SQLite (`node:sqlite`) · OpenAPI 3.1 · Swagger UI · Jest · Supertest · Ajv · Postman · Newman · GitHub Actions
+Java 21 · Spring Boot 4 · H2 · OpenAPI 3.1 · Swagger UI · JUnit · REST Assured · JSON Schema Validator · Postman · Newman · GitHub Actions
 
 ---
 

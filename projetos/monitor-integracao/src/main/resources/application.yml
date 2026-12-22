@@ -1,0 +1,11 @@
+server:
+  port: ${PORT:3000}
+monitor:
+  api-key: ${API_KEY:chave-dev}
+spring:
+  datasource:
+    url: jdbc:h2:mem:integracao;DB_CLOSE_DELAY=-1
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    deserialization:
+      use-big-decimal-for-floats: true   # custo é dinheiro: nada de double no caminho

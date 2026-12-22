@@ -8,41 +8,62 @@ jobs:
   controle-quimicos:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults: { run: { working-directory: projetos/controle-quimicos } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: projetos/controle-quimicos/package-lock.json }
-      - run: npm ci
-      - run: npm test -- --ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - name: Unitários e API
+        run: mvn -B -pl projetos/controle-quimicos test
+      - name: Instalar o navegador
+        run: >
+          mvn -B -q -pl projetos/controle-quimicos test-compile exec:java
+          -Dexec.classpathScope=test
+          -Dexec.mainClass=com.microsoft.playwright.CLI
+          -Dexec.args="install --with-deps chromium"
+      - name: E2E
+        run: mvn -B -pl projetos/controle-quimicos verify -Pe2e
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: relatorio-playwright, path: projetos/controle-quimicos/playwright-report/, retention-days: 14 }
+        with:
+          name: relatorio-controle-quimicos
+          path: |
+            projetos/controle-quimicos/target/*-reports/
+            projetos/controle-quimicos/target/traces/
+            projetos/controle-quimicos/target/site/jacoco/
+          retention-days: 14
 
   monitor-integracao:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults: { run: { working-directory: projetos/monitor-integracao } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: projetos/monitor-integracao/package-lock.json }
-      - run: npm ci
-      - run: npm run test:coverage -- --ci
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - name: Unitários, API e contrato
+        run: mvn -B -pl projetos/monitor-integracao package
       - name: Subir a API
         run: |
-          npm start &
+          java -jar projetos/monitor-integracao/target/monitor-integracao-1.0.0.jar &
           for i in $(seq 1 30); do
             curl -sf http://localhost:3000/api/saude && exit 0
             sleep 1
           done
           echo "API não subiu" && exit 1
-      - run: npm run test:postman
+      - name: Coleção Postman
+        working-directory: projetos/monitor-integracao
+        run: >
+          npx --yes newman@6.2.1 run postman/monitor-integracao.postman_collection.json
+          -e postman/local.postman_environment.json
+          --reporters cli,junit --reporter-junit-export reports/newman.xml
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: relatorio-newman, path: projetos/monitor-integracao/reports/, retention-days: 14 }
+        with:
+          name: relatorio-monitor-integracao
+          path: |
+            projetos/monitor-integracao/target/surefire-reports/
+            projetos/monitor-integracao/target/site/jacoco/
+            projetos/monitor-integracao/reports/
+          retention-days: 14
 
   etiquetas-vin-bdd:
     name: etiquetas-vin-bdd (${{ matrix.camada }})
@@ -50,24 +71,26 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: { camada: [dominio, api] }
-    defaults: { run: { working-directory: projetos/etiquetas-vin-bdd } }
+      matrix: { camada: [Dominio, Api] }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: projetos/etiquetas-vin-bdd/package-lock.json }
-      - run: npm ci
-      - run: npx cucumber-js --profile ${{ matrix.camada }}
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - run: mvn -B -pl projetos/etiquetas-vin-bdd test -Dtest=${{ matrix.camada }}Test
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'relatorio-bdd-${{ matrix.camada }}', path: projetos/etiquetas-vin-bdd/reports/, retention-days: 14 }
+        with:
+          name: relatorio-bdd-${{ matrix.camada }}
+          path: |
+            projetos/etiquetas-vin-bdd/target/cucumber/
+            projetos/etiquetas-vin-bdd/target/surefire-reports/
+          retention-days: 14
 
   mini-teste:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    defaults: { run: { working-directory: projetos/mini-teste } }
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24 }
-      - run: npm test
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - run: mvn -B -pl projetos/mini-teste test

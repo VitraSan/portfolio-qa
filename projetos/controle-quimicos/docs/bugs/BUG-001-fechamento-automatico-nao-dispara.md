@@ -37,11 +37,11 @@ A investigação foi feita cruzando a requisição aberta com as movimentações
 
 ## Correção
 
-O filtro passou a considerar apenas movimentações com destino `PRD`. A regra foi isolada na função `calcularAutoFechamento` (`src/regras.js`) para poder ser testada sem banco.
+O filtro passou a considerar apenas movimentações com destino `PRD`. A regra foi isolada na classe `FechamentoAutomatico` para poder ser testada sem banco.
 
 ## Testes de regressão
 
-- `tests/unit/regras.test.js`: `[BUG-001] só considera movimentações com destino PRD`
-- `tests/api/requisicoes.test.js`: `[BUG-001] transferência que não vai para PRD não fecha a requisição`
+- `FechamentoAutomaticoTest`: `[BUG-001] só considera movimentações com destino PRD`
+- `RequisicoesApiTest`: `[BUG-001] transferência que não vai para PRD não fecha a requisição`
 
 Removendo o filtro de propósito, os dois testes falham. Isso confirma que eles protegem contra a volta do defeito.

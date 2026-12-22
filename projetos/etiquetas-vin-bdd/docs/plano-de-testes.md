@@ -51,8 +51,8 @@ Transições proibidas cobertas: imprimir IMPRESSO, reimprimir PENDENTE ou LIBER
 
 | Gatilho | O que roda |
 |---|---|
-| Cada push e pull request | `@smoke` e depois a suíte completa, em paralelo nas duas camadas |
-| Depois disso | cobertura de código |
+| Cada push e pull request | suíte completa, em paralelo nas duas camadas |
+| Durante o desenvolvimento | `@smoke`, com `-Dcucumber.filter.tags=@smoke` |
 
 Relatórios HTML e JUnit são guardados como artefato no GitHub Actions.
 

@@ -1,7 +1,7 @@
 # Casos de Teste
 
 Prioridade: **A** = alta, **M** = média, **B** = baixa.
-Automação: **U** = unitário, **A** = API (Jest), **C** = contrato, **P** = Postman.
+Automação: **U** = unitário, **A** = API (REST Assured), **C** = contrato, **P** = Postman.
 
 ## Autenticação e disponibilidade
 

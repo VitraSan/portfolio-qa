@@ -4,7 +4,7 @@
 
 Sistema de requisição de produtos químicos para a linha de produção, com **regra FEFO**, **controle de validade** e **fechamento automático** a partir das movimentações do ERP. O foco do repositório é a **estratégia de testes**: unitários, de API e E2E, rodando no GitHub Actions.
 
-> **Origem:** projeto inspirado em um sistema real que mantenho no trabalho, originalmente em ColdFusion + Oracle integrado ao ERP. Aqui ele foi reescrito do zero em Node.js, com dados fictícios e sem nenhum código ou informação da empresa. Os dois defeitos documentados em `docs/bugs` foram encontrados no sistema original e reproduzidos aqui como testes de regressão.
+> **Origem:** projeto inspirado em um sistema real que mantenho no trabalho, originalmente em ColdFusion + Oracle integrado ao ERP. Aqui ele foi reescrito do zero em Java, com dados fictícios e sem nenhum código ou informação da empresa. Os BUG-001 e BUG-002 foram encontrados no sistema original e reproduzidos aqui como testes de regressão; o BUG-003 é deste projeto.
 
 ![Tela do sistema](docs/tela.png)
 
@@ -22,39 +22,39 @@ Sistema de requisição de produtos químicos para a linha de produção, com **
 
 | Nível | Ferramenta | Qtd. | O que cobre |
 |---|---|---|---|
-| Unitário | Jest | 28 | Regras puras: FEFO, validade (valor limite), fechamento automático e validações |
-| API | Jest + Supertest | 19 | Status HTTP, persistência, entradas maliciosas e fluxo com o ERP simulado |
-| E2E | Playwright | 7 | Jornadas na interface: abrir, validar, cancelar, fechar automaticamente e filtrar |
+| Unitário | JUnit + AssertJ | 32 | Regras puras: FEFO, validade (valor limite), fechamento automático e validações |
+| API | Spring Boot Test + REST Assured | 22 | Status HTTP, persistência, entradas maliciosas e fluxo com o ERP simulado |
+| E2E | Playwright | 8 | Jornadas na interface: abrir, validar, cancelar, fechar automaticamente e filtrar |
 
-Cobertura de código (unitários + API): **~95% das linhas**.
+Cobertura de código (unitários + API): **~98% das linhas** (JaCoCo).
 
 **Destaques da abordagem:**
 
-- **Relógio injetável:** a data atual é passada para a aplicação, então os testes de validade e de fechamento não quebram com o passar do tempo.
-- **Testes de regressão rastreáveis:** cada bug corrigido tem testes marcados com o ID (`[BUG-001]`, `[BUG-002]`).
-- **Teste de mutação manual:** removi de propósito os filtros corrigidos nos bugs e confirmei que os testes de regressão falham.
+- **Relógio injetável:** a aplicação recebe um `Clock`, então os testes de validade e de fechamento não quebram com o passar do tempo.
+- **Testes de regressão rastreáveis:** cada bug corrigido tem testes marcados com o ID (`[BUG-001]`, `[BUG-002]`, `[BUG-003]`).
+- **Teste de mutação manual:** desfiz de propósito a correção de cada bug e confirmei que os testes de regressão falham.
 - **Segurança básica:** consultas parametrizadas e escape de HTML na tela, verificados com uma entrada contendo SQL e `<script>`.
 
 ## Documentação de QA
 
 - [Plano de testes](docs/plano-de-testes.md): escopo, estratégia, técnicas, critérios e riscos
-- [Casos de teste](docs/casos-de-teste.md): 27 casos com prioridade e onde cada um está automatizado
+- [Casos de teste](docs/casos-de-teste.md): 28 casos com prioridade e onde cada um está automatizado
 - [BUG-001: fechamento automático não dispara](docs/bugs/BUG-001-fechamento-automatico-nao-dispara.md)
 - [BUG-002: entrega antiga fecha requisição nova](docs/bugs/BUG-002-entrega-antiga-fecha-requisicao-nova.md)
+- [BUG-003: a mesma entrega fecha duas requisições](docs/bugs/BUG-003-entrega-usada-duas-vezes.md)
 
 ## Como rodar
 
-Requer **Node.js 22.13+** (usa o SQLite nativo do Node, sem dependência de banco externo).
+Requer **Java 21** e **Maven 3.9**. O banco é um H2 em memória, sem nada para instalar. Na raiz do repositório:
 
 ```bash
-npm install
-npm start                    # http://localhost:3000
+mvn -pl projetos/controle-quimicos spring-boot:run   # http://localhost:3000
 
-npm test                     # unitários + API
-npm run test:coverage        # com relatório de cobertura
-npx playwright install chromium
-npm run test:e2e             # E2E (sobe o servidor sozinho)
+mvn -pl projetos/controle-quimicos test              # unitários + API; cobertura em target/site/jacoco
+mvn -pl projetos/controle-quimicos verify -Pe2e      # também o E2E, com navegador
 ```
+
+O E2E grava um trace de cada jornada em `target/traces`, que abre no Trace Viewer do Playwright.
 
 ## API
 
@@ -71,22 +71,23 @@ npm run test:e2e             # E2E (sobe o servidor sozinho)
 ## Estrutura
 
 ```
-src/
-  regras.js     regras de negócio puras (alvo principal dos testes unitários)
-  app.js        rotas da API (Express)
-  db.js         schema SQLite e massa de dados fictícia
-public/         interface (HTML, CSS e JavaScript puro)
-tests/
-  unit/         Jest
-  api/          Jest + Supertest
-  e2e/          Playwright
+src/main/java/.../quimicos/
+  dominio/      regras de negócio puras (alvo principal dos testes unitários)
+  Requisicoes   casos de uso, com transação
+  Repositorio   todo o SQL (JdbcClient)
+  web/          rotas e tratamento de erros
+src/main/resources/
+  schema.sql    tabelas
+  static/       interface (HTML, CSS e JavaScript puro)
+src/test/java/.../quimicos/
+  dominio/      unitários
+  web/          RequisicoesApiTest (API) e TelaIT (E2E)
 docs/           plano de testes, casos de teste e relatórios de bug
-.github/        pipeline de CI
 ```
 
 ## Stack
 
-Node.js 22 · Express 5 · SQLite (`node:sqlite`) · Jest · Supertest · Playwright · GitHub Actions
+Java 21 · Spring Boot 4 · H2 · JUnit · REST Assured · Playwright · JaCoCo · GitHub Actions
 
 ---
 
