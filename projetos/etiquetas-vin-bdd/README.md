@@ -53,7 +53,7 @@ Funcionalidade: Impressão de etiquetas por VIN
 
 - [Plano de testes](docs/plano-de-testes.md)
 - [Matriz de rastreabilidade](docs/matriz-rastreabilidade.md): cada regra ligada aos cenários que a cobrem
-- [BUG-001](docs/bugs/BUG-001.md): VIN com espaços ou minúsculas burlando o bloqueio de impressão dupla
+- [BUG-001](features/02_impressao.feature): VIN com espaços ou minúsculas burlando o bloqueio de impressão dupla, coberto pelo cenário `@BUG-001`
 
 ## Como rodar
 
