@@ -1,6 +1,6 @@
 # Etiquetas VIN · BDD com Gherkin
 
-[![BDD](https://github.com/VitraSan/etiquetas-vin-bdd/actions/workflows/bdd.yml/badge.svg)](https://github.com/VitraSan/etiquetas-vin-bdd/actions/workflows/bdd.yml)
+[![CI](https://github.com/VitraSan/portfolio-qa/actions/workflows/ci.yml/badge.svg)](https://github.com/VitraSan/portfolio-qa/actions/workflows/ci.yml)
 
 Sistema de impressão de etiquetas veiculares por VIN especificado com **BDD**: as regras de negócio estão escritas em **Gherkin em português** e são executadas com **Cucumber**.
 
@@ -113,4 +113,4 @@ Node.js 22 · Express 5 · Cucumber.js · Gherkin (pt) · Supertest · c8 · Git
 
 ---
 
-Feito por **Marcelo Rodrigues** · veja também [controle-quimicos-qa](https://github.com/VitraSan/controle-quimicos-qa) e [monitor-integracao-qa](https://github.com/VitraSan/monitor-integracao-qa)
+Feito por **Marcelo Rodrigues** · veja também [controle-quimicos](../controle-quimicos) e [monitor-integracao](../monitor-integracao)

@@ -1,6 +1,6 @@
 # Controle de Químicos
 
-![Testes](https://github.com/VitraSan/controle-quimicos-qa/actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/VitraSan/portfolio-qa/actions/workflows/ci.yml/badge.svg)](https://github.com/VitraSan/portfolio-qa/actions/workflows/ci.yml)
 
 Sistema de requisição de produtos químicos para a linha de produção, com **regra FEFO**, **controle de validade** e **fechamento automático** a partir das movimentações do ERP. O foco do repositório é a **estratégia de testes**: unitários, de API e E2E, rodando no GitHub Actions.
 

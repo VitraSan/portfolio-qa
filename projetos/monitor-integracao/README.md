@@ -1,6 +1,6 @@
 # Monitor de Integração MES → ERP
 
-![Testes](https://github.com/VitraSan/monitor-integracao-qa/actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/VitraSan/portfolio-qa/actions/workflows/ci.yml/badge.svg)](https://github.com/VitraSan/portfolio-qa/actions/workflows/ci.yml)
 
 API REST que recebe os apontamentos de produção enviados pelo MES (sistema de chão de fábrica), mantém uma **fila de integração** e simula o processamento pelo ERP. O foco do repositório é **teste de API**:
 
@@ -104,4 +104,4 @@ Node.js 22 · Express 5 · SQLite (`node:sqlite`) · OpenAPI 3.1 · Swagger UI �
 
 ---
 
-Feito por [Marcelo Rodrigues](https://www.linkedin.com/in/marcelo-rodrigues-macedo-filho-b657432b1) · veja também [controle-quimicos-qa](https://github.com/VitraSan/controle-quimicos-qa)
+Feito por [Marcelo Rodrigues](https://www.linkedin.com/in/marcelo-rodrigues-macedo-filho-b657432b1) · veja também [controle-quimicos](../controle-quimicos)
