@@ -1,4 +1,5 @@
 const $ = (sel) => document.querySelector(sel);
+const PAGINA = 100; // o mesmo limite da API
 
 const ROTULO_VALIDADE = { OK: 'OK', A_VENCER: 'Vence em breve', VENCIDO: 'Vencido' };
 
@@ -49,17 +50,20 @@ async function carregarEstoque() {
     .join('');
 }
 
-async function carregarRequisicoes() {
-  const status = $('#filtro-status').value;
-  const { corpo: lista } = await api(`/api/requisicoes${status ? `?status=${status}` : ''}`);
+async function carregarRequisicoes(antesDe) {
+  const filtros = new URLSearchParams();
+  if ($('#filtro-status').value) filtros.set('status', $('#filtro-status').value);
+  if (antesDe) filtros.set('antes_de', antesDe);
+  const { corpo: lista } = await api(`/api/requisicoes?${filtros}`);
+  $('#mais-antigas').hidden = lista.length < PAGINA;
   const tbody = $('[data-testid="tabela-requisicoes"] tbody');
 
-  if (lista.length === 0) {
+  if (lista.length === 0 && !antesDe) {
     tbody.innerHTML = '<tr><td colspan="8" class="vazio">Nenhuma requisição encontrada</td></tr>';
     return;
   }
 
-  tbody.innerHTML = lista
+  const linhas = lista
     .map(
       (r) => `<tr data-id="${r.id}">
         <td>${r.id}</td><td>${escapar(r.descricao)}</td><td>${r.quantidade} ${escapar(r.unidade)}</td>
@@ -69,6 +73,8 @@ async function carregarRequisicoes() {
       </tr>`,
     )
     .join('');
+  if (!antesDe) tbody.innerHTML = '';
+  tbody.insertAdjacentHTML('beforeend', linhas);
 }
 
 $('#form-requisicao').addEventListener('submit', async (ev) => {
@@ -90,7 +96,10 @@ $('#form-requisicao').addEventListener('submit', async (ev) => {
   await Promise.all([carregarEstoque(), carregarRequisicoes()]);
 });
 
-$('#filtro-status').addEventListener('change', carregarRequisicoes);
+$('#filtro-status').addEventListener('change', () => carregarRequisicoes());
+$('#mais-antigas').addEventListener('click', () => {
+  carregarRequisicoes($('[data-testid="tabela-requisicoes"] tbody tr:last-child').dataset.id);
+});
 
 let idCancelando = null;
 $('[data-testid="tabela-requisicoes"]').addEventListener('click', (ev) => {

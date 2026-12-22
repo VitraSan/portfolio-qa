@@ -55,3 +55,5 @@ A coluna **Automação** aponta o arquivo onde o caso está implementado.
 | ID | Cenário | Resultado esperado | Prio. | Automação |
 |---|---|---|---|---|
 | CT-40 | Filtrar por status (maiúsculo ou minúsculo) | Lista só as requisições do status | B | API, E2E |
+| CT-41 | Lista com mais de 100 requisições (regressão do BUG-004) | Vem de 100 em 100, sem repetir nem pular | A | API, E2E |
+| CT-42 | Consultar enquanto outra transação segura uma pendente sem entrega (regressão do BUG-005) | Responde sem esperar | M | API |

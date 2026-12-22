@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -15,8 +16,12 @@ import io.github.vitrasan.quimicos.RelogioDeTeste;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -28,6 +33,8 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Cada teste começa com o banco no estado inicial, em 10/03/2026 08:00 UTC. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
@@ -49,6 +56,10 @@ class RequisicoesApiTest {
     private RelogioDeTeste relogio;
     @Autowired
     private MassaDeDados massa;
+    @Autowired
+    private JdbcClient jdbc;
+    @Autowired
+    private TransactionTemplate transacao;
 
     @BeforeEach
     void estadoInicial() {
@@ -280,5 +291,35 @@ class RequisicoesApiTest {
         idDeNova();
         cancelar(cancelada, "Teste de filtro").statusCode(200);
         http().get("/api/requisicoes?status=cancelada").then().statusCode(200).body("id", contains(cancelada));
+    }
+
+    @Test
+    @DisplayName("[BUG-005] consultar a lista não espera por requisição que ninguém pode fechar")
+    void consultaSemFila() {
+        int id = idDeNova();
+        transacao.executeWithoutResult(t -> {
+            jdbc.sql("SELECT id FROM requisicoes WHERE id = ? FOR UPDATE").param(id).query(Integer.class).single();
+            assertThat(CompletableFuture.supplyAsync(() -> http().get("/api/requisicoes").statusCode()))
+                    .succeedsWithin(Duration.ofSeconds(5)).isEqualTo(200);
+        });
+    }
+
+    @Test
+    @DisplayName("[BUG-004] a lista vem em páginas, sem repetir nem pular requisição")
+    void paginas() {
+        jdbc.sql("""
+                INSERT INTO requisicoes (produto_id, quantidade, solicitante, setor, status, criada_em)
+                SELECT 1, 1, 'Histórico', 'Pintura', CASE WHEN MOD(x, 2) = 0 THEN 'CANCELADA' ELSE 'PENDENTE' END, TIMESTAMP '2026-01-01 00:00:00'
+                  FROM SYSTEM_RANGE(1, 250)""").update();
+        List<Integer> esperados = jdbc.sql("SELECT id FROM requisicoes ORDER BY id DESC").query(Integer.class).list();
+        List<Integer> recebidos = new ArrayList<>();
+        for (int tamanho : new int[] {100, 100, 50, 0}) {
+            String antesDe = recebidos.isEmpty() ? "" : "?antes_de=" + recebidos.getLast();
+            List<Integer> pagina = http().get("/api/requisicoes" + antesDe).then().statusCode(200).body("$", hasSize(tamanho)).extract().path("id");
+            recebidos.addAll(pagina);
+        }
+        assertThat(recebidos).isEqualTo(esperados);
+        http().get("/api/requisicoes?status=PENDENTE").then().body("$", hasSize(100)).body("status", everyItem(is("PENDENTE")));
+        http().get("/api/requisicoes?antes_de=abc").then().statusCode(400);
     }
 }

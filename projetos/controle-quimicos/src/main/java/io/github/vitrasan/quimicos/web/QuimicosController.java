@@ -55,8 +55,10 @@ class QuimicosController {
     }
 
     @GetMapping("/requisicoes")
-    List<DetalheRequisicao> listar(@RequestParam(required = false) String status) {
-        return requisicoes.listar(status == null || status.isBlank() ? null : status.toUpperCase(Locale.ROOT));
+    List<DetalheRequisicao> listar(@RequestParam(required = false) String status,
+                                   @RequestParam(name = "antes_de", required = false) Long antesDe) {
+        return requisicoes.listar(status == null || status.isBlank() ? null : status.toUpperCase(Locale.ROOT),
+                antesDe == null ? Long.MAX_VALUE : antesDe);
     }
 
     @GetMapping("/requisicoes/{id}")

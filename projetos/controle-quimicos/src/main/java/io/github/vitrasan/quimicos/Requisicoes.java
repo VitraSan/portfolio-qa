@@ -68,9 +68,9 @@ public class Requisicoes {
                 .orElseThrow(() -> new RegraVioladaException(Tipo.NAO_ENCONTRADO, "Requisição não encontrada"));
     }
 
-    public List<DetalheRequisicao> listar(String status) {
+    public List<DetalheRequisicao> listar(String status, long antesDe) {
         fecharAtendidas();
-        return repositorio.requisicoes(status);
+        return repositorio.requisicoes(status, antesDe);
     }
 
     /** Transferência de estoque, como o ERP registraria ao entregar o material. Devolve as requisições fechadas. */

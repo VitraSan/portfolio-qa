@@ -1,6 +1,7 @@
 package io.github.vitrasan.quimicos;
 
 import io.github.vitrasan.quimicos.dominio.FechamentoAutomatico.Consumo;
+import io.github.vitrasan.quimicos.dominio.Local;
 import io.github.vitrasan.quimicos.dominio.Lote;
 import io.github.vitrasan.quimicos.dominio.Movimentacao;
 import io.github.vitrasan.quimicos.dominio.Produto;
@@ -20,6 +21,9 @@ import org.springframework.stereotype.Repository;
 /** Todo o SQL do sistema. Valores sempre por parâmetro. */
 @Repository
 public class Repositorio {
+
+    /** Quantas requisições a lista devolve por vez. */
+    public static final int PAGINA = 100;
 
     private static final String REQUISICAO_COM_PRODUTO = """
             SELECT r.*, p.codigo, p.descricao, p.unidade
@@ -50,18 +54,27 @@ public class Repositorio {
                 .params(produtoId, lote, local).query(Repositorio::lote).optional();
     }
 
-    public List<DetalheRequisicao> requisicoes(String status) {
-        return jdbc.sql(REQUISICAO_COM_PRODUTO + " WHERE :status IS NULL OR r.status = :status ORDER BY r.id DESC")
-                .param("status", status, java.sql.Types.VARCHAR).query(Repositorio::detalhe).list();
+    /** Uma página, da mais nova para a mais antiga. A seguinte começa antes do último id recebido (BUG-004). */
+    public List<DetalheRequisicao> requisicoes(String status, long antesDe) {
+        String filtro = status == null ? "" : " AND r.status = :status";
+        var consulta = jdbc.sql(REQUISICAO_COM_PRODUTO + " WHERE r.id < :antesDe" + filtro + " ORDER BY r.id DESC LIMIT :limite")
+                .param("antesDe", antesDe).param("limite", PAGINA);
+        return (status == null ? consulta : consulta.param("status", status)).query(Repositorio::detalhe).list();
     }
 
     public Optional<DetalheRequisicao> requisicao(long id) {
         return jdbc.sql(REQUISICAO_COM_PRODUTO + " WHERE r.id = ?").param(id).query(Repositorio::detalhe).optional();
     }
 
-    /** Trava as linhas até o fim da transação: duas rodadas simultâneas não usam a mesma entrega. */
+    /**
+     * Pendentes que alguma entrega pode fechar. Trava as linhas até o fim da transação, para duas rodadas simultâneas
+     * não usarem a mesma entrega. As outras ficam livres: travar todas punha as consultas em fila (BUG-005).
+     */
     List<Requisicao> pendentesParaFechar() {
-        return jdbc.sql("SELECT * FROM requisicoes WHERE status = 'PENDENTE' ORDER BY id FOR UPDATE")
+        return jdbc.sql("""
+                SELECT * FROM requisicoes WHERE status = 'PENDENTE' AND produto_id IN (
+                    SELECT produto_id FROM movimentacoes WHERE consumido < quantidade AND local_destino = ?)
+                 ORDER BY id FOR UPDATE""").param(Local.PRODUCAO)
                 .query((rs, i) -> new Requisicao(rs.getLong("id"), rs.getLong("produto_id"), quantidade(rs, "quantidade"),
                         StatusRequisicao.valueOf(rs.getString("status")), dataHora(rs, "criada_em")))
                 .list();

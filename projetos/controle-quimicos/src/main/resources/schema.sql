@@ -28,6 +28,7 @@ CREATE TABLE requisicoes (
   cancelada_em        TIMESTAMP,
   motivo_cancelamento VARCHAR
 );
+CREATE INDEX requisicoes_status ON requisicoes (status, id);
 
 -- Simula as movimentações de estoque registradas pelo ERP
 CREATE TABLE movimentacoes (

@@ -33,7 +33,7 @@ A maior parte da cobertura fica nos níveis unitário e de API, que são rápido
 
 - **Análise de valor limite:** validade em D-1, D0, D+30 e D+31; quantidade 0, negativa e não numérica.
 - **Partição de equivalência:** lotes elegíveis × vencidos × sem saldo × fora do almoxarifado.
-- **Testes de regressão:** todo defeito corrigido ganha um teste marcado com o ID do bug (`[BUG-001]`, `[BUG-002]`, `[BUG-003]`).
+- **Testes de regressão:** todo defeito corrigido ganha um teste marcado com o ID do bug (`[BUG-001]` a `[BUG-005]`).
 - **Repetição da operação:** o fechamento roda a cada consulta, então os testes o executam mais de uma vez sobre o mesmo estado (lição do BUG-003).
 - **Relógio controlado:** a aplicação recebe a data atual por injeção, então os testes de validade e de fechamento são determinísticos.
 - **Entradas maliciosas:** texto com SQL e HTML no campo solicitante, para validar consultas parametrizadas e escape na tela.

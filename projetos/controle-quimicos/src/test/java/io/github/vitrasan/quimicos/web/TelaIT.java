@@ -26,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @DisplayName("Jornadas na tela")
@@ -38,6 +39,8 @@ class TelaIT {
     private int porta;
     @Autowired
     private MassaDeDados massa;
+    @Autowired
+    private JdbcClient jdbc;
 
     private BrowserContext contexto;
     private Page pagina;
@@ -176,5 +179,19 @@ class TelaIT {
         assertThat(linhaDe("<img src=x")).hasCount(1);
         assertThat(pagina.locator("table img")).hasCount(0);
         assertThat(pagina).hasTitle("Controle de Químicos");
+    }
+
+    @Test
+    @DisplayName("[BUG-004] a tela mostra 100 requisições e traz as mais antigas quando pedido")
+    void maisAntigas() {
+        assertThat(campo("btn-mais-antigas")).isHidden();
+        jdbc.sql("""
+                INSERT INTO requisicoes (produto_id, quantidade, solicitante, setor, criada_em)
+                SELECT 1, 1, 'Histórico', 'Pintura', TIMESTAMP '2026-01-01 00:00:00' FROM SYSTEM_RANGE(1, 130)""").update();
+        pagina.reload();
+        assertThat(linhaDe("Histórico")).hasCount(100);
+        campo("btn-mais-antigas").click();
+        assertThat(linhaDe("Histórico")).hasCount(130);
+        assertThat(campo("btn-mais-antigas")).isHidden();
     }
 }
