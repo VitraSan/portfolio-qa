@@ -20,6 +20,8 @@
     <module>projetos/monitor-integracao</module>
     <module>projetos/etiquetas-vin-bdd</module>
     <module>projetos/mini-teste</module>
+    <module>projetos/teste-de-carga</module>
+    <module>projetos/caca-ao-bug</module>
   </modules>
 
   <properties>

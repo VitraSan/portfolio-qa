@@ -1,0 +1,12 @@
+# SPOILER: gabarito do jogo. Linha recusada usa RECUSADO no turno e deixa o resto vazio.
+nome;data;inicio;fim;boas;refugo;meta;turno;dia;minutos;refugo_pct;situacao;esperadas
+início exato do 2º turno;2026-03-10;14:00;16:00;100;0;30;2;2026-03-10;120;0.0;OK;60
+exatas 8 horas;2026-03-10;06:00;14:00;100;0;30;1;2026-03-10;480;0.0;OK;240
+refugo negativo;2026-03-10;08:00;12:00;100;-1;30;RECUSADO;;;;;
+passa da meia-noite;2026-03-10;22:00;02:00;100;0;30;3;2026-03-10;240;0.0;OK;120
+peças esperadas não dão conta exata;2026-03-10;08:00;08:50;100;0;31;1;2026-03-10;50;0.0;OK;26
+refugo logo acima de 5%;2026-03-10;08:00;12:00;9496;504;30;1;2026-03-10;240;5.0;PARAR;120
+nenhuma peça;2026-03-10;08:00;12:00;0;0;30;1;2026-03-10;240;0.0;OK;120
+madrugada do dia 1º volta para o mês anterior;2026-03-01;01:00;03:00;100;0;30;3;2026-02-28;120;0.0;OK;60
+exatos 2% de refugo;2026-03-10;08:00;12:00;98;2;30;1;2026-03-10;240;2.0;OK;120
+hora quebrada;2026-03-10;08:00;09:30;100;0;30;1;2026-03-10;90;0.0;OK;45

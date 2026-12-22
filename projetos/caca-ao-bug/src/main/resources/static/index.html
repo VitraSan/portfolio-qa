@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caça ao bug</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Caça ao bug</h1>
+      <p>Doze versões do mesmo sistema. Cada uma tem um defeito. Ache a entrada que o revela.</p>
+    </div>
+    <p id="placar" role="status"></p>
+  </header>
+  <nav id="versoes" aria-label="Versões"></nav>
+  <main>
+    <section aria-labelledby="t-testar">
+      <h2 id="t-testar">Versão <span id="numero"></span></h2>
+      <form id="entrada">
+        <label>Data <input type="date" name="data" value="2026-03-10" required></label>
+        <label>Início <input type="time" name="inicio" value="08:00" required></label>
+        <label>Fim <input type="time" name="fim" value="12:00" required></label>
+        <label>Peças boas <input type="number" name="boas" value="100" step="1" required></label>
+        <label>Refugo <input type="number" name="refugo" value="0" step="1" required></label>
+        <label>Meta por hora <input type="number" name="meta" value="30" step="1" required></label>
+        <div class="botoes"><button type="submit" class="principal">Testar</button><button type="button" id="pedir-dica">Dica</button></div>
+      </form>
+      <p id="dica" role="status"></p>
+      <div id="saida" role="status"></div>
+      <h3>Tentativas</h3>
+      <div class="rolagem"><table>
+        <thead><tr><th>Data</th><th>Início</th><th>Fim</th><th>Boas</th><th>Refugo</th><th>Meta</th><th>Resposta</th></tr></thead>
+        <tbody id="tentativas"></tbody>
+      </table></div>
+    </section>
+    <section aria-labelledby="t-regra" class="regra">
+      <h2 id="t-regra">Especificação</h2>
+      <p>O operador informa o que produziu e o sistema responde:</p>
+      <dl>
+        <dt>Turno</dt><dd>Pela hora de início. 1º a partir das 06:00, 2º a partir das 14:00, 3º a partir das 22:00.</dd>
+        <dt>Dia de produção</dt><dd>A data informada. Se o início for antes das 06:00, é o dia anterior.</dd>
+        <dt>Duração</dt><dd>Em minutos. Fim menor que o início quer dizer que passou da meia-noite. Até 8 horas; fim igual ao início é recusado.</dd>
+        <dt>Refugo</dt><dd>Porcentagem do refugo sobre o total de peças (boas + refugo), com uma casa. Sem peças, 0,0%.</dd>
+        <dt>Situação</dt><dd>OK até 2% de refugo, ATENÇÃO até 5%, PARAR acima disso. Vale o número exato, não o arredondado.</dd>
+        <dt>Peças esperadas</dt><dd>Meta por hora vezes a duração, arredondada para cima.</dd>
+        <dt>Recusas</dt><dd>Peças boas, refugo e meta não podem ser negativos.</dd>
+      </dl>
+    </section>
+  </main>
+</body>
+</html>

@@ -94,3 +94,45 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21, cache: maven }
       - run: mvn -B -pl projetos/mini-teste test
+
+  caca-ao-bug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - name: Instalar o navegador
+        run: >
+          mvn -B -q -pl projetos/caca-ao-bug test-compile exec:java
+          -Dexec.classpathScope=test
+          -Dexec.mainClass=com.microsoft.playwright.CLI
+          -Dexec.args="install --with-deps chromium"
+      - run: mvn -B -pl projetos/caca-ao-bug verify -Pe2e
+
+  teste-de-carga:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - run: mvn -B -q -pl projetos/controle-quimicos package -DskipTests
+      - name: Subir o sistema
+        run: |
+          java -Xmx384m -jar projetos/controle-quimicos/target/controle-quimicos-1.0.0.jar > sistema.log &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:3000/api/produtos > /dev/null && exit 0
+            sleep 1
+          done
+          echo "o sistema não subiu" && exit 1
+      - name: Carga com 20 mil requisições no histórico
+        run: mvn -B -pl projetos/teste-de-carga gatling:test -Dperfil=carga -Dhistorico=20000
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: relatorio-de-carga
+          path: |
+            projetos/teste-de-carga/target/gatling/
+            sistema.log
+          retention-days: 14
