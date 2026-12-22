@@ -20,7 +20,7 @@
     "express": "^5.1.0"
   },
   "devDependencies": {
-    "@playwright/test": "1.56.1",
+    "@playwright/test": "1.66.1",
     "jest": "^30.2.0",
     "supertest": "^7.1.4"
   },
